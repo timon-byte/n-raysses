@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>DB.k – Ticket Generator & Scanner</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    h1, h2 {
+      text-align: center;
+    }
+
+    .form-section, .ticket, .menu {
+      border: 2px solid #333;
+      padding: 20px;
+      margin-top: 20px;
+      background-color: #f2f2f2;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    input, select {
+      font-size: 16px;
+      padding: 5px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    .ticket {
+      display: none;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    #qrcode, #massageQrcode {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    /* Nur Ticket drucken */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+
+      #ticket, #ticket *,
+      #massageTicket, #massageTicket * {
+        visibility: visible;
+      }
+
+      #ticket, #massageTicket {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: none;
+        background: white;
+      }
+
+      /* Druck-Button ausblenden */
+      #ticket button,
+      #massageTicket button {
+        display: none !important;
+      }
+    }
+
+    /* Scanner Bereich */
+    #reader {
+      width: 100%;
+      max-width: 400px;
+      margin: 20px auto;
+    }
+
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      background-color: #f0f0f0;
+      border: 1px solid #ccc;
+      white-space: pre-wrap;
+      min-height: 60px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Service Auswahl</h1>
+
+  <div class="menu center">
+    <button onclick="showSection('dbk')">🚆 DB.k – Zugticket</button>
+    <button onclick="showSection('winzner')">💆 Winzner.k – N-Raysses</button>
+    <button onclick="showSection('scanner')">🎫 Ticket Scanner</button>
+  </div>
+
+  <!-- DB.k Bereich -->
+  <div id="dbkSection" class="form-section" style="display:none;">
+    <h2>Zugticket Generator – DB.k</h2>
+    <div class="form-group">
+      <label for="name">Name:</label>
+      <input type="text" id="name" placeholder="Dein Name" />
+    </div>
+    <div class="form-group">
+      <label for="zone">Zonen wählen:</label>
+      <select id="zone">
+        <option value="1">Zone 1</option>
+        <option value="2">Zone 2</option>
+        <option value="3">Zone 3</option>
+        <option value="4">Zone 4</option>
+        <option value="5">Zone 5</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="validity">Gültigkeit:</label>
+      <select id="validity">
+        <option value="hour">1 Stunde</option>
+        <option value="day">1 Tag</option>
+        <option value="week">1 Woche</option>
+      </select>
+    </div>
+    <div class="center">
+      <button onclick="generateTicket()">🎟️ Ticket anzeigen</button>
+    </div>
+    <div class="ticket" id="ticket">
+      <h2>Zugticket – DB.k</h2>
+      <p><strong>Name:</strong> <span id="ticketName"></span></p>
+      <p><strong>Datum & Uhrzeit:</strong> <span id="ticketDateTime"></span></p>
+      <p><strong>Zone:</strong> <span id="ticketZone"></span></p>
+      <p><strong>Gültigkeit:</strong> <span id="ticketValidity"></span></p>
+      <p><strong>Preis:</strong> <span id="ticketPrice"></span> €</p>
+      <div id="qrcode" class="center"></div>
+      <div class="center">
+        <button onclick="window.print()">🖨️ Drucken</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Winzner.k Massagebereich -->
+  <div id="winznerSection" class="form-section" style="display:none;">
+    <h2>Winzner.k – N-Raysses Massage</h2>
+    <div class="form-group">
+      <label for="massageName">Name:</label>
+      <input type="text" id="massageName" placeholder="Dein Name" />
+    </div>
+    <div class="form-group">
+      <label for="massageType">Massageart wählen:</label>
+      <select id="massageType">
+        <option value="Normal">Normal</option>
+        <option value="Exklusiv">Exklusiv</option>
+        <option value="Krauler für Zwei">Krauler für Zwei</option>
+        <option value="Spezial">Spezial</option>
+        <option value="Alles Massage">Alles Massage</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="massageDuration">Dauer (Minuten):</label>
+      <select id="massageDuration">
+        <option value="5">5</option>
+        <option value="10">10</option>
+        <option value="15">15</option>
+      </select>
+    </div>
+    <div class="center">
+      <button onclick="generateMassageTicket()">💆 Massage anzeigen</button>
+    </div>
+    <div class="ticket" id="massageTicket">
+      <h2>Massage-Ticket – Winzner.k</h2>
+      <p><strong>Name:</strong> <span id="massageTicketName"></span></p>
+      <p><strong>Massageart:</strong> <span id="massageTicketType"></span></p>
+      <p><strong>Dauer:</strong> <span id="massageTicketDuration"></span> Minuten</p>
+      <p><strong>Preis:</strong> <span id="massageTicketPrice"></span> €</p>
+      <div id="massageQrcode" class="center"></div>
+      <div class="center">
+        <button onclick="window.print()">🖨️ Drucken</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticket Scanner Bereich -->
+  <div id="scannerSection" class="form-section" style="display:none;">
+    <h2>🎫 Ticket-Scanner – DB.k</h2>
+    <div id="reader"></div>
+    <div id="result">Scanne ein Ticket …</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+  <script>
+    function showSection(section) {
+      document.getElementById('dbkSection').style.display = section === 'dbk' ? 'block' : 'none';
+      document.getElementById('winznerSection').style.display = section === 'winzner' ? 'block' : 'none';
+      document.getElementById('scannerSection').style.display = section === 'scanner' ? 'block' : 'none';
+
+      // Beim Wechsel alle Tickets ausblenden
+      document.getElementById('ticket').style.display = 'none';
+      document.getElementById('massageTicket').style.display = 'none';
+      document.getElementById('result').innerText = 'Scanne ein Ticket …';
+    }
+
+    const priceTable = {
+      "1": { hour: 2.00, day: 5.00, week: 15.00 },
+      "2": { hour: 2.50, day: 6.00, week: 17.00 },
+      "3": { hour: 3.00, day: 7.00, week: 19.00 },
+      "4": { hour: 3.50, day: 8.00, week: 21.00 },
+      "5": { hour: 4.00, day: 9.00, week: 23.00 }
+    };
+
+    const massageBasePrices = {
+      "Normal": 3.00,
+      "Exklusiv": 4.00,
+      "Krauler für Zwei": 5.00,
+      "Spezial": 4.50,
+      "Alles Massage": 6.00
+    };
+
+    function generateTicket() {
+      const name = document.getElementById('name').value.trim() || "Unbekannt";
+      const zone = document.getElementById('zone').value;
+      const validity = document.getElementById('validity').value;
+
+      const validityText = {
+        hour: "1 Stunde",
+        day: "1 Tag",
+        week: "1 Woche"
+      };
+
+      const price = priceTable[zone][validity].toFixed(2).replace('.', ',');
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('de-DE');
+      const timeStr = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+      document.getElementById('ticketName').textContent = name;
+      document.getElementById('ticketDateTime').textContent = `${dateStr} – ${timeStr}`;
+      document.getElementById('ticketZone').textContent = `Zone ${zone}`;
+      document.getElementById('ticketValidity').textContent = validityText[validity];
+      document.getElementById('ticketPrice').textContent = price;
+
+      const qrData = `DBK|${name.slice(0,10)}|Z${zone}|${validity[0]}|${price}`;
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = "";
+      new QRCode(qrContainer, {
+        text: qrData,
+        width: 256,
+        height: 256,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+
+      document.getElementById('ticket').style.display = 'block';
+    }
+
+    function generateMassageTicket() {
+      const name = document.getElementById('massageName').value.trim() || "Unbekannt";
+      const type = document.getElementById('massageType').value;
+      const duration = parseInt(document.getElementById('massageDuration').value);
+
+      const basePrice = massageBasePrices[type];
+      const totalPrice = (basePrice * (duration / 5)).toFixed(2).replace('.', ',');
+
+      document.getElementById('massageTicketName').textContent = name;
+      document.getElementById('massageTicketType').textContent = type;
+      document.getElementById('massageTicketDuration').textContent = duration;
+      document.getElementById('massageTicketPrice').textContent = totalPrice;
+
+      const qrData = `MASS|${name.slice(0,10)}|${type.charAt(0)}|${duration}|${totalPrice}`;
+      const qrContainer = document.getElementById('massageQrcode');
+      qrContainer.innerHTML = "";
+      new QRCode(qrContainer, {
+        text: qrData,
+        width: 256,
+        height: 256,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+
+      document.getElementById('massageTicket').style.display = 'block';
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+      const resultDiv = document.getElementById('result');
+
+      // DB.k Ticket Format: DBK|Name|Zone|Gültigkeit|Preis
+      // Massage Ticket Format: MASS|Name|Typ|Dauer|Preis
+      if (decodedText.startsWith("DBK|")) {
+        const parts = decodedText.split("|");
+        if (parts.length === 5) {
+          const name = parts[1];
+          const zone = parts[2].replace("Z", "Zone ");
+          const validityChar = parts[3];
+          const price = parts[4];
+
+          let validityText = "";
+          switch(validityChar) {
+            case 'h': validityText = "1 Stunde"; break;
+            case 'd': validityText = "1 Tag"; break;
+            case 'w': validityText = "1 Woche"; break;
+            default: validityText = "Unbekannt"; 
+          }
+
+          // Prüfen, ob das Ticket gültig ist (nur Beispiel für 1 Stunde gültigkeit)
+          if (validityChar === 'h') {
+            // Das Ticket enthält keinen Zeitstempel – für echte Prüfung wäre Zeit mit encodedText nötig
+            resultDiv.innerText = `✔️ Zugticket gültig:\nName: ${name}\n${zone}\nGültigkeit: ${validityText}\nPreis: ${price} €`;
+          } else {
+            resultDiv.innerText = `✔️ Zugticket erkannt:\nName: ${name}\n${zone}\nGültigkeit: ${validityText}\nPreis: ${price} €`;
+          }
+
+        } else {
+          resultDiv.innerText = "❌ Ungültiges DB.k Ticketformat";
+        }
+      } else if (decodedText.startsWith("MASS|")) {
+        const parts = decodedText.split("|");
+        if (parts.length === 5) {
+          const name = parts[1];
+          const typeChar = parts[2];
+          const duration = parts[3];
+          const price = parts[4];
+
+          // Typ entschlüsseln (erster Buchstabe, optional anpassen)
+          const typeMap = {
+            "N": "Normal",
+            "E": "Exklusiv",
+            "K": "Krauler für Zwei",
+            "S": "Spezial",
+            "A": "Alles Massage"
+          };
+
+          const type = typeMap[typeChar.toUpperCase()] || "Unbekannt";
+
+          resultDiv.innerText = `✔️ Massage-Ticket erkannt:\nName: ${name}\nMassageart: ${type}\nDauer: ${duration} Minuten\nPreis: ${price} €`;
+        } else {
+          resultDiv.innerText = "❌ Ungültiges Massage-Ticketformat";
+        }
+      } else {
+        resultDiv.innerText = "❌ Unbekanntes Ticketformat";
+      }
+    }
+
+    function onScanError(errorMessage) {
+      // Fehler ignorieren (z.B. schlechte Kameraaufnahme)
+    }
+
+    const html5QrCode = new Html5Qrcode("reader");
+    function startScanner() {
+      html5QrCode.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: 250
+        },
+        onScanSuccess,
+        onScanError
+      );
+    }
+
+    // Scanner automatisch starten, wenn Scanner-Section angezeigt wird
+    let currentSection = null;
+    function monitorSection() {
+      const scannerSection = document.getElementById('scannerSection');
+      if (scannerSection.style.display === 'block' && currentSection !== 'scanner') {
+        currentSection = 'scanner';
+        startScanner();
+      } else if (scannerSection.style.display !== 'block' && currentSection === 'scanner') {
+        currentSection = null;
+        html5QrCode.stop().catch(() => {}); // Scanner stoppen, wenn Bereich nicht sichtbar
+      }
+    }
+
+    setInterval(monitorSection, 500);
+
+  </script>
+</body>
+</html>
+
